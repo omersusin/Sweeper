@@ -1,0 +1,56 @@
+name: Build & Release Sweeper
+
+# Triggered on every push to main, on version tags, and manually from the
+# Actions tab (workflow_dispatch). Packages the module into a flashable ZIP
+# and publishes it as a GitHub Release.
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Read module version
+        id: mod
+        run: |
+          VER="$(grep '^version=' module.prop | cut -d= -f2)"
+          CODE="$(grep '^versionCode=' module.prop | cut -d= -f2)"
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          echo "code=${CODE}" >> "$GITHUB_OUTPUT"
+          echo "Module version: ${VER} (${CODE})"
+
+      - name: Build flashable ZIP
+        run: |
+          set -e
+          NAME="Sweeper-SystemCleanup-${{ steps.mod.outputs.version }}.zip"
+          # Exclude repo/CI metadata from the flashable module.
+          zip -r9 "${NAME}" . \
+            -x ".git/*" ".github/*" "deploy/*" "*.zip" ".gitignore" "README_REPO.md"
+          echo "ARTIFACT=${NAME}" >> "$GITHUB_ENV"
+          ls -la "${NAME}"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sweeper-module
+          path: ${{ env.ARTIFACT }}
+
+      - name: Publish Release
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.mod.outputs.version }}
+          name: Sweeper ${{ steps.mod.outputs.version }}
+          files: ${{ env.ARTIFACT }}
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

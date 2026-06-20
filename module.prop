@@ -1,0 +1,7 @@
+id=sweeper
+name=Sweeper — System Cleanup & Toolbox
+version=v4.2.0
+versionCode=40200
+author=Ömer SÜSİN
+description=Sweeper is the Creeper-friendly all-in-one cleanup, battery, performance & root toolbox with a polished Material You WebUI and Material Symbols icons. Live battery/CPU drainer ranking (finds the system app heating your device, freeze/nuke in one tap); Canta + Universal-Android-Debloater community database with safety ratings & sort/filter; internet-connected ad & tracker blocker (AdAway, StevenBlack, OISD, HaGeZi, 1Hosts, AdGuard…); systemless host blocker; live process monitor with safe kill; root terminal; FPS/perf view; build.prop editor; app manager; and a Swiss-army toolbox. Lazy-loaded icons for a fast, lag-free UI. Dynamic colors, AMOLED, high-contrast & haptics. Safe by design.
+updateJson=

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Simple broom mark, sized inside the adaptive icon safe zone. -->
+    <group android:translateX="0" android:translateY="0">
+        <!-- handle -->
+        <path
+            android:strokeColor="#4CC2A8"
+            android:strokeWidth="5"
+            android:strokeLineCap="round"
+            android:pathData="M68,40 L46,62" />
+        <!-- broom head -->
+        <path
+            android:fillColor="#4CC2A8"
+            android:pathData="M44,60 L58,74 L52,80 C49,83 44,83 41,80 L38,77 C35,74 35,69 38,66 Z" />
+        <!-- bristles -->
+        <path
+            android:strokeColor="#0B0F14"
+            android:strokeWidth="2"
+            android:pathData="M44,68 L50,74 M48,64 L54,70 M40,72 L46,78" />
+    </group>
+</vector>

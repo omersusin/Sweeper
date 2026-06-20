@@ -1,0 +1,10 @@
+{
+  "modId": "sweeper",
+  "title": "Sweeper",
+  "windowResize": true,
+  "backHandler": true,
+  "exitConfirm": true,
+  "pullToRefresh": false,
+  "historyFallback": false,
+  "permissions": []
+}

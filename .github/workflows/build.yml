@@ -1,0 +1,83 @@
+name: Build Sweeper APK
+
+on:
+  push:
+    branches: [ app ]
+    paths-ignore:
+      - "**/*.md"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Generate signing keystore
+        run: |
+          keytool -genkeypair -v \
+            -keystore "$RUNNER_TEMP/sweeper.jks" \
+            -storepass sweeper -keypass sweeper \
+            -alias sweeper -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Sweeper, OU=App, O=omersusin, L=NA, S=NA, C=NA"
+
+      - name: Build debug + release APKs
+        env:
+          SWEEPER_KEYSTORE: ${{ runner.temp }}/sweeper.jks
+          SWEEPER_STORE_PASS: sweeper
+          SWEEPER_KEY_ALIAS: sweeper
+          SWEEPER_KEY_PASS: sweeper
+        run: gradle assembleDebug assembleRelease --no-daemon --stacktrace
+
+      - name: Collect APKs
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/debug/app-debug.apk out/Sweeper-debug.apk
+          if [ -f app/build/outputs/apk/release/app-release.apk ]; then
+            cp app/build/outputs/apk/release/app-release.apk out/Sweeper-release.apk
+          fi
+          ls -la out
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: sweeper-apks
+          path: out/*.apk
+          if-no-files-found: error
+
+      - name: Publish release
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/app'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: app-build-${{ github.run_number }}
+          name: Sweeper App build ${{ github.run_number }}
+          body: |
+            Automated Sweeper Android app build (branch `app`).
+            - `Sweeper-debug.apk` — debug-signed, installable on any device.
+            - `Sweeper-release.apk` — release-signed with the CI key.
+            Requires a rooted device (KernelSU / Magisk / APatch). Grant root on first launch.
+          files: out/*.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

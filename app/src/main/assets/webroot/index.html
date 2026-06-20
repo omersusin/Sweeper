@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="system" data-accent="teal">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Sweeper</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- ===== Top app bar ===== -->
+  <header class="topbar">
+    <div class="topbar-lead">
+      <div class="titles">
+        <h1>Sweeper</h1>
+        <p id="subtitle">System cleanup &amp; toolbox</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-btn" id="btn-refresh" title="Refresh" aria-label="Refresh"><span class="msym">refresh</span></button>
+      <button class="icon-btn" id="btn-menu" title="Menu" aria-label="Menu"><span class="msym">more_vert</span></button>
+    </div>
+    <div id="overflow" class="overflow hidden">
+      <button class="overflow-item" data-ovf="appearance"><span class="msym">palette</span>Theme &amp; colors</button>
+      <button class="overflow-item" data-ovf="settings"><span class="msym">settings</span>Settings</button>
+      <button class="overflow-item" data-ovf="about"><span class="msym">info</span>About Sweeper</button>
+    </div>
+  </header>
+
+  <!-- Banner shown when the root WebUI bridge is missing -->
+  <div id="bridge-warning" class="banner hidden">
+    <svg viewBox="0 0 24 24"><path d="M13 14h-2V9h2m0 9h-2v-2h2M1 21h22L12 2L1 21Z"/></svg>
+    <span>No root bridge detected. Open Sweeper from your root manager's <b>WebUI</b> button (KernelSU / APatch / MMRL / WebUI-X) to use live features.</span>
+  </div>
+
+  <main id="main">
+    <!-- ============================ HOME ============================ -->
+    <section class="page" id="page-home">
+      <div class="card hero">
+        <div class="ring" id="health-ring">
+          <svg viewBox="0 0 120 120" width="104" height="104">
+            <circle class="track" cx="60" cy="60" r="52"></circle>
+            <circle class="prog" id="ring-prog" cx="60" cy="60" r="52" stroke-dasharray="327" stroke-dashoffset="327"></circle>
+          </svg>
+          <div class="center"><div class="num" id="ring-num">—</div><div class="lbl">Health</div></div>
+        </div>
+        <div class="hero-meta">
+          <div class="grade" id="health-grade">Checking…</div>
+          <div class="device" id="device-name">Your device</div>
+          <div class="sub" id="device-sub"></div>
+        </div>
+      </div>
+
+      <div class="cta-row">
+        <button class="btn filled big" id="btn-optimize">
+          <svg viewBox="0 0 24 24"><path d="M12 2l2.4 7.4H22l-6 4.5l2.3 7.1L12 16.5L5.7 21l2.3-7.1l-6-4.5h7.6L12 2Z"/></svg>
+          Optimize now
+        </button>
+      </div>
+      <div class="quick-row">
+        <button class="chip-btn" data-quick="freeram"><svg viewBox="0 0 24 24"><path d="M17 17H7V7h10m4 4V9h-2V7a2 2 0 0 0-2-2h-2V3h-2v2h-2V3H9v2H7a2 2 0 0 0-2 2v2H3v2h2v2H3v2h2v2a2 2 0 0 0 2 2h2v2h2v-2h2v2h2v-2h2a2 2 0 0 0 2-2v-2h2v-2h-2v-2h2Z"/></svg>Free RAM</button>
+        <button class="chip-btn" data-quick="fstrim"><svg viewBox="0 0 24 24"><path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2m0 4v4h12V6H6m0 6v4h12v-4H6Z"/></svg>Trim storage</button>
+        <button class="chip-btn" data-quick="caches"><svg viewBox="0 0 24 24"><path d="M19 4h-3.5l-1-1h-5l-1 1H5v2h14M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12Z"/></svg>Clear caches</button>
+      </div>
+
+      <div class="section-head">At a glance <span class="live"><span class="dot-live"></span>live</span></div>
+      <div class="stat-grid" id="health-grid"></div>
+
+      <div class="section-head">Issues &amp; suggestions</div>
+      <div class="list" id="issue-list"></div>
+      <p class="hint" id="health-hint"></p>
+    </section>
+
+    <!-- ============================ CLEANUP ============================ -->
+    <section class="page hidden" id="page-cleanup">
+      <div class="seg">
+        <button class="seg-item active" data-sub="orphans">Orphans</button>
+        <button class="seg-item" data-sub="junk">Junk</button>
+        <button class="seg-item" data-sub="modules">Modules</button>
+        <button class="seg-item" data-sub="bigfiles">Big files</button>
+      </div>
+
+      <div class="subpage" id="sub-orphans">
+        <p class="hint">Data left behind by <b>uninstalled</b> apps in /data/data, CE, DE and Android/{data,obb,media}.</p>
+        <button class="btn tonal scan-btn" data-action="scan-orphans">Scan for orphans</button>
+        <div class="list" id="list-orphans"></div>
+      </div>
+      <div class="subpage hidden" id="sub-junk">
+        <p class="hint">Temp files, app caches, ANR traces, tombstones, crash/vendor logs, thumbnails &amp; stale staging.</p>
+        <button class="btn tonal scan-btn" data-action="scan-junk">Scan for junk</button>
+        <div class="list" id="list-junk"></div>
+      </div>
+      <div class="subpage hidden" id="sub-modules">
+        <p class="hint">Enable / disable / remove modules; clear disabled, pending-removal &amp; stale-update entries.</p>
+        <button class="btn tonal scan-btn" data-action="scan-modules">Scan modules</button>
+        <div class="list" id="list-modules"></div>
+      </div>
+      <div class="subpage hidden" id="sub-bigfiles">
+        <p class="hint">Largest folders &amp; files on internal storage. Review carefully — these may be your own media.</p>
+        <button class="btn tonal scan-btn" data-action="scan-bigfiles">Find big files</button>
+        <div class="list" id="list-bigfiles"></div>
+      </div>
+    </section>
+
+    <!-- ============================ BATTERY ============================ -->
+    <section class="page hidden" id="page-battery">
+      <div class="seg">
+        <button class="seg-item active" data-bsub="overview">Overview</button>
+        <button class="seg-item" data-bsub="drainers">Drainers</button>
+        <button class="seg-item" data-bsub="wakelocks">Wakelocks</button>
+        <button class="seg-item" data-bsub="thermal">Thermal</button>
+      </div>
+      <button class="btn tonal scan-btn" data-action="scan-battery">Analyze battery &amp; power</button>
+      <div id="bat-results"></div>
+    </section>
+
+    <!-- ============================ APPS ============================ -->
+    <section class="page hidden" id="page-apps">
+      <div class="seg">
+        <button class="seg-item active" data-asub="hogs">Hogs</button>
+        <button class="seg-item" data-asub="all">Manage</button>
+        <button class="seg-item" data-asub="debloat">Debloat</button>
+      </div>
+      <div class="subpage" id="asub-hogs">
+        <button class="btn tonal scan-btn" data-action="scan-apps">Sample running processes</button>
+        <div id="apps-results"></div>
+      </div>
+      <div class="subpage hidden" id="asub-all">
+        <div class="searchbar">
+          <svg viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5l-1.5 1.5l-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16A6.5 6.5 0 0 1 3 9.5A6.5 6.5 0 0 1 9.5 3Z"/></svg>
+          <input type="text" id="apps-search" placeholder="Search apps…" autocomplete="off">
+        </div>
+        <div class="seg">
+          <button class="seg-item active" data-afilter="user">User</button>
+          <button class="seg-item" data-afilter="system">System</button>
+          <button class="seg-item" data-afilter="all">All</button>
+        </div>
+        <div class="list" id="list-apps"></div>
+      </div>
+      <div class="subpage hidden" id="asub-debloat">
+        <p class="hint">Curated bloatware lists (Canta-style). <b>Freeze</b> is fully reversible. <b>Remove</b> uninstalls for the current user but keeps data, so you can restore it later. Critical system components are always protected.</p>
+        <div class="searchbar">
+          <svg viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5l-1.5 1.5l-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16A6.5 6.5 0 0 1 3 9.5A6.5 6.5 0 0 1 9.5 3Z"/></svg>
+          <input type="text" id="debloat-search" placeholder="Filter packages…" autocomplete="off">
+        </div>
+        <div class="seg" id="debloat-view">
+          <button class="seg-item active" data-dview="presets">Bloat lists</button>
+          <button class="seg-item" data-dview="system">All system</button>
+          <button class="seg-item" data-dview="user">All user</button>
+          <button class="seg-item" data-dview="disabled">Disabled</button>
+        </div>
+        <div class="seg" id="debloat-sort">
+          <button class="seg-item active" data-dsort="drain">Sort: battery</button>
+          <button class="seg-item" data-dsort="safety">Sort: safety</button>
+          <button class="seg-item" data-dsort="name">Sort: name</button>
+        </div>
+        <div class="multi-bar" id="debloat-multibar">
+          <span class="sel-count" id="debloat-count">0 selected</span>
+          <span class="grow"></span>
+          <button class="btn tonal small" data-dbatch="freeze">Freeze</button>
+          <button class="btn tonal small" data-dbatch="defreeze">Unfreeze</button>
+          <button class="btn danger small" id="debloat-nuke">Nuke</button>
+        </div>
+        <p class="hint" id="debloat-support"></p>
+        <button class="btn tonal scan-btn" data-action="scan-debloat">Scan device for bloat</button>
+        <div id="debloat-results"></div>
+      </div>
+    </section>
+
+    <!-- ============================ PROCESS MANAGER ============================ -->
+    <section class="page hidden" id="page-procs">
+      <div class="section-head"><span>Process monitor</span><button class="btn text" data-backto="tools">Done</button></div>
+      <div class="proc-meters" id="proc-meters"></div>
+      <div class="row-between">
+        <div class="seg" style="margin:0;flex:1">
+          <button class="seg-item active" data-psort="cpu">CPU</button>
+          <button class="seg-item" data-psort="rss_kb">Memory</button>
+          <button class="seg-item" data-psort="name">Name</button>
+        </div>
+        <label class="mini-check" style="margin-left:10px"><input type="checkbox" id="proc-auto"><span>Live</span></label>
+      </div>
+      <div class="list" id="proc-list"></div>
+    </section>
+
+    <!-- ============================ TERMINAL ============================ -->
+    <section class="page hidden" id="page-terminal">
+      <div class="section-head"><span>Terminal</span>
+        <span class="grow"></span>
+        <button class="btn text small" id="term-clear">Clear</button>
+        <button class="btn text" data-backto="tools">Done</button>
+      </div>
+      <div class="terminal" id="term-out"></div>
+      <div class="term-input">
+        <span class="term-ps" id="term-ps">#</span>
+        <input type="text" id="term-cmd" placeholder="Type a command…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <button class="icon-btn" id="term-run" title="Run"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+      </div>
+      <div class="term-quick" id="term-quick"></div>
+    </section>
+
+    <!-- ============================ AD BLOCKER ============================ -->
+    <section class="page hidden" id="page-adblock">
+      <div class="section-head"><span>Ad &amp; tracker blocker</span><button class="btn text" data-backto="tools">Done</button></div>
+      <div id="adblock-body"></div>
+    </section>
+
+    <!-- ============================ BUILD.PROP ============================ -->
+    <section class="page hidden" id="page-buildprop">
+      <div class="section-head"><span>Build.prop editor</span><button class="btn text" data-backto="tools">Done</button></div>
+      <div id="buildprop-body"></div>
+    </section>
+
+    <!-- ============================ PERFORMANCE ============================ -->
+    <section class="page hidden" id="page-perf">
+      <div class="section-head"><span>Performance &amp; FPS</span>
+        <span class="grow"></span>
+        <label class="mini-check" style="margin-right:8px"><input type="checkbox" id="perf-auto"><span>Live</span></label>
+        <button class="btn text" data-backto="tools">Done</button>
+      </div>
+      <div id="perf-body"></div>
+    </section>
+
+    <!-- ============================ TOOLS ============================ -->
+    <section class="page hidden" id="page-tools">
+      <div class="section-head">Toolbox</div>
+      <div class="tool-grid" id="tool-grid"></div>
+    </section>
+
+    <!-- ============================ APPEARANCE ============================ -->
+    <section class="page hidden" id="page-appearance">
+      <div class="section-head"><span>Theme &amp; colors</span><button class="btn text" data-back>Done</button></div>
+      <div class="appearance">
+        <div class="card">
+          <div class="preview-wrap">
+            <div class="phone" id="theme-preview">
+              <div class="p-bar"><span class="p-dot"></span><span class="p-dot"></span></div>
+              <div class="p-hero"></div>
+              <div class="p-row"><div class="p-a"></div><div class="p-b"></div></div>
+              <div class="p-fab"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="pick-label">Theme mode</div>
+          <div class="mode-row">
+            <button class="mode-auto" id="mode-system" title="Follow system">
+              <svg viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6a6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69L8.69 4H4v4.69L.69 12L4 15.31V20h4.69L12 23.31L15.31 20H20v-4.69L23.31 12L20 8.69Z"/></svg>
+            </button>
+            <div class="mode-div"></div>
+            <div class="mode-swatches">
+              <button class="swatch light" data-mode="light" title="Light"></button>
+              <button class="swatch dark" data-mode="dark" title="Dark"></button>
+              <button class="swatch black" data-mode="black" title="Black (AMOLED)"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="switch-row"><div><div class="sl">Dynamic colors</div><div class="sd">Pull the palette from your wallpaper / system (Android 12+)</div></div>
+            <label class="switch"><input type="checkbox" id="ap-dynamic"><span class="track"></span><span class="thumb"></span></label></div>
+        </div>
+
+        <div class="card" id="palette-card">
+          <div class="pick-label">Color palette</div>
+          <div class="palette-row" id="palette-row"></div>
+        </div>
+
+        <div class="card">
+          <div class="switch-row"><div><div class="sl">High contrast</div><div class="sd">Stronger text &amp; outlines for readability</div></div>
+            <label class="switch"><input type="checkbox" id="ap-contrast"><span class="track"></span><span class="thumb"></span></label></div>
+          <div class="switch-row"><div><div class="sl">Haptic feedback</div><div class="sd">Subtle vibration on actions</div></div>
+            <label class="switch"><input type="checkbox" id="ap-haptics"><span class="track"></span><span class="thumb"></span></label></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ SETTINGS ============================ -->
+    <section class="page hidden" id="page-settings">
+      <div class="section-head"><span>Settings</span><button class="btn text" data-back>Done</button></div>
+      <div id="settings-body"></div>
+    </section>
+  </main>
+
+  <!-- ===== Bottom navigation ===== -->
+  <nav class="bottomnav">
+    <button class="nav-item active" data-page="home">
+      <span class="nav-ind"><span class="msym">home</span></span>
+      <span class="nav-label">Home</span>
+    </button>
+    <button class="nav-item" data-page="cleanup">
+      <span class="nav-ind"><span class="msym">mop</span></span>
+      <span class="nav-label">Cleanup</span>
+    </button>
+    <button class="nav-item" data-page="battery">
+      <span class="nav-ind"><span class="msym">battery_full</span></span>
+      <span class="nav-label">Battery</span>
+    </button>
+    <button class="nav-item" data-page="apps">
+      <span class="nav-ind"><span class="msym">apps</span></span>
+      <span class="nav-label">Apps</span>
+    </button>
+    <button class="nav-item" data-page="tools">
+      <span class="nav-ind"><span class="msym">build</span></span>
+      <span class="nav-label">Tools</span>
+    </button>
+  </nav>
+
+  <!-- Snackbar -->
+  <div id="snackbar" class="snackbar hidden"><span id="snackbar-text"></span></div>
+
+  <!-- Dialog / sheet scrim -->
+  <div id="scrim" class="scrim hidden">
+    <div class="dialog card" role="dialog" aria-modal="true">
+      <h3 id="dialog-title">Confirm</h3>
+      <div id="dialog-body"></div>
+      <div class="dialog-actions">
+        <button class="btn text" id="dialog-cancel">Cancel</button>
+        <button class="btn filled" id="dialog-confirm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
